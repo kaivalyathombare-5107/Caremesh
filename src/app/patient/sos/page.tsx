@@ -92,7 +92,6 @@ export default function SosPage() {
   const [lastRefreshed, setLastRefreshed] = useState<string>('');
 
   const recognitionRef = useRef<SpeechRecognitionInstance | null>(null);
-  const receiveTimerRef = useRef<number | null>(null);
   const resultsRef = useRef<HTMLDivElement | null>(null);
 
   const syncFromStoredCases = useCallback(
@@ -223,9 +222,6 @@ export default function SosPage() {
           // Ignore stop errors on unmount
         }
       }
-      if (receiveTimerRef.current !== null) {
-        window.clearTimeout(receiveTimerRef.current);
-      }
     };
   }, []);
 
@@ -294,11 +290,6 @@ export default function SosPage() {
 
   const handleSendSos = async () => {
     if (isSending) return;
-
-    if (receiveTimerRef.current !== null) {
-      window.clearTimeout(receiveTimerRef.current);
-      receiveTimerRef.current = null;
-    }
 
     setError('');
     setIsSending(true);
@@ -371,24 +362,33 @@ export default function SosPage() {
       const raw = window.localStorage.getItem('caremesh_sos_outbox');
       const queue = raw ? (JSON.parse(raw) as Array<{ text: string; location: string; channel?: 'app' | 'sms' | 'voice'; patientName?: string; patientPhone?: string }>) : [];
       if (queue.length === 0) return;
-      const item = queue[0];
-      const result = await api.createSos({
-        text: item.text,
-        profile,
-        location: item.location,
-        channel: item.channel ?? 'app',
-        patientName: item.patientName,
-        patientPhone: item.patientPhone,
-      });
-      const rest = queue.slice(1);
-      window.localStorage.setItem('caremesh_sos_outbox', JSON.stringify(rest));
-      setQueuedCount(rest.length);
-      setIsolatedAlert(Boolean(result.isolated));
-      setResponse({ caseId: result.caseId, triage: result.triage, matches: result.matches });
-      setCaseStatus('MATCHED');
+
+      let latestResult: { caseId: string; triage: SosResponse['triage']; matches: SosResponse['matches']; isolated?: boolean } | null = null;
+      const remaining = [...queue];
+      while (remaining.length > 0) {
+        const item = remaining[0];
+        const result = await api.createSos({
+          text: item.text,
+          profile,
+          location: item.location,
+          channel: item.channel ?? 'app',
+          patientName: item.patientName,
+          patientPhone: item.patientPhone,
+        });
+        remaining.shift();
+        latestResult = result;
+      }
+
+      window.localStorage.setItem('caremesh_sos_outbox', JSON.stringify(remaining));
+      setQueuedCount(remaining.length);
+      if (latestResult) {
+        setIsolatedAlert(Boolean(latestResult.isolated));
+        setResponse({ caseId: latestResult.caseId, triage: latestResult.triage, matches: latestResult.matches });
+        setCaseStatus('MATCHED');
+      }
       setError('');
     } catch {
-      setError('Still offline — SOS remains safely queued locally.');
+      setError('Still offline — remaining SOS alerts stay safely queued locally.');
     }
   };
 
@@ -729,7 +729,7 @@ export default function SosPage() {
               </p>
               <p className="mt-2 rounded-xl border border-slate-100 bg-slate-50 px-4 py-3 text-sm leading-relaxed text-slate-700">
                 {senderName} triggered SOS at {displayLocation}. Triage: {response.triage.level}.
-                Heading to {targetHospitalName}. Live status: caremesh.app/track/{response.caseId}
+                Heading to {targetHospitalName}. Live status: {typeof window !== 'undefined' ? window.location.origin : ''}/track/{response.caseId}
                 {(caseStatus === 'ACCEPTED' || caseStatus === 'RECEIVED') && token
                   ? ` · ${ambulanceNumber} assigned · ETA ${ambulanceEta} min · Token ${token}`
                   : ''}

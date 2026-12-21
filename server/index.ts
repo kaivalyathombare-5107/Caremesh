@@ -296,9 +296,11 @@ app.patch('/api/facilities/:id/beds', (req: Request, res: Response) => {
   const accepting =
     typeof body.acceptingPatients === 'boolean'
       ? body.acceptingPatients
-      : nextStaffed > 0
-        ? existing.acceptingPatients || true
-        : false;
+      : nextStaffed <= 0
+        ? false
+        : existing.beds.staffed <= 0
+          ? true
+          : existing.acceptingPatients;
 
   const db = getDb();
   const now = new Date().toISOString();
@@ -978,25 +980,26 @@ app.put('/api/profiles/:phone', (req: Request, res: Response) => {
   res.json({ profile: normalized });
 });
 
-// ---------------------------------------------------------------------------
-// Serve built Vite SPA in production
-// ---------------------------------------------------------------------------
-const distDir = path.resolve(process.cwd(), 'dist');
-if (fs.existsSync(distDir)) {
-  app.use(express.static(distDir));
-  app.get('*', (req: Request, res: Response, next) => {
-    if (req.path.startsWith('/api/')) {
-      next();
-      return;
-    }
-    res.sendFile(path.join(distDir, 'index.html'));
-  });
-}
-
+// API 404 handler MUST run before SPA catch-all
 app.use('/api/*', (_req: Request, res: Response) => {
   res.status(404).json({ error: 'API route not found' });
 });
 
-app.listen(PORT, '0.0.0.0', () => {
-  console.log(`CareMesh API running on http://localhost:${PORT} (AI: ${getActiveAiProvider()})`);
-});
+// ---------------------------------------------------------------------------
+// Serve built Vite SPA in standalone production (Docker / local `npm start`)
+// ---------------------------------------------------------------------------
+if (!process.env.VERCEL) {
+  const distDir = path.resolve(process.cwd(), 'dist');
+  if (fs.existsSync(distDir)) {
+    app.use(express.static(distDir));
+    app.get('*', (_req: Request, res: Response) => {
+      res.sendFile(path.join(distDir, 'index.html'));
+    });
+  }
+
+  app.listen(PORT, '0.0.0.0', () => {
+    console.log(`CareMesh API running on http://localhost:${PORT} (AI: ${getActiveAiProvider()})`);
+  });
+}
+
+export default app;

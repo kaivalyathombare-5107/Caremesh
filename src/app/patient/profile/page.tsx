@@ -73,11 +73,13 @@ export default function ProfilePage() {
   const displayName = activeUser?.name?.trim() || 'Patient';
 
   const [savedProfile, setSavedProfile] = useState<HealthProfile | null>(() => {
-    return loadGlobalProfile() ?? storeProfile ?? null;
+    return storeProfile ?? (activeUser?.isGuest ? loadGlobalProfile() : null);
   });
-  const [isEditing, setIsEditing] = useState(() => !(loadGlobalProfile() ?? storeProfile));
+  const [isEditing, setIsEditing] = useState(
+    () => !(storeProfile ?? (activeUser?.isGuest ? loadGlobalProfile() : null)),
+  );
   const [form, setForm] = useState<HealthProfile>(() => {
-    return loadGlobalProfile() ?? storeProfile ?? EMPTY_PROFILE;
+    return storeProfile ?? (activeUser?.isGuest ? loadGlobalProfile() : null) ?? EMPTY_PROFILE;
   });
   const [errors, setErrors] = useState<FieldErrors>({});
   const [toast, setToast] = useState('');
@@ -163,15 +165,16 @@ export default function ProfilePage() {
 
     setErrors({});
     saveProfile(normalized);
-    try {
-      window.localStorage.setItem('caremesh_profile', JSON.stringify(normalized));
-    } catch {
-      // Ignore storage errors
-    }
     if (activeUser && !activeUser.isGuest && activeUser.phone) {
       void api.saveProfile(activeUser.phone, normalized).catch(() => {
-        // Offline-first: localStorage already updated
+        // Offline-first: per-phone localStorage already updated
       });
+    } else {
+      try {
+        window.localStorage.setItem('caremesh_profile', JSON.stringify(normalized));
+      } catch {
+        // Ignore storage errors
+      }
     }
 
     setSavedProfile(normalized);

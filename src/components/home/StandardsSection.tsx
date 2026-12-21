@@ -57,7 +57,7 @@ const FAQ_ITEMS = [
   {
     question: 'Is the data shown in this preview live?',
     answer:
-      'This preview runs on realistic sample data stored locally in your browser so you can explore the patient, hospital, and coordinator workflows end to end with no external setup.',
+      'Yes. Patient SOS alerts, SMS simulator messages, bed/medicine counts, road-block flags, callbacks, and supply transfers are backed by the CareMesh API and SQLite database — with an automatic local outbox if connectivity drops.',
   },
 ] as const;
 

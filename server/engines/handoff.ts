@@ -1,4 +1,4 @@
-import { getCaseById, getDb, getFacilityById, getHandoffByCaseId, recordSms } from '../db.ts';
+import { getCaseById, getDb, getFacilityById, getHandoffByCaseId, getHandoffByToken, recordSms } from '../db.ts';
 import { matchFacilities } from './matching.ts';
 import type { AmbulanceStatus, CaseRecord, HandoffRecord } from '../types.ts';
 
@@ -107,6 +107,9 @@ export function rejectCaseHandoff(
   if (!existingCase) {
     throw new Error(`Case ${caseId} not found`);
   }
+  if (existingCase.status === 'ACCEPTED' || existingCase.status === 'RECEIVED') {
+    throw new Error(`Case ${caseId} has already been ${existingCase.status.toLowerCase()} and cannot be declined`);
+  }
 
   const rejectedSet = new Set(existingCase.rejectedFacilityIds);
   rejectedSet.add(facilityId);
@@ -158,7 +161,7 @@ export function updateAmbulanceStatus(
   nextStatus: AmbulanceStatus,
 ): { caseRecord: CaseRecord; handoff: HandoffRecord } {
   const db = getDb();
-  const existing = getHandoffByCaseId(caseIdOrToken);
+  const existing = getHandoffByCaseId(caseIdOrToken) ?? getHandoffByToken(caseIdOrToken);
   if (!existing) {
     throw new Error(`Handoff for ${caseIdOrToken} not found`);
   }

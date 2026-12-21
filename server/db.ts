@@ -1,4 +1,5 @@
 import fs from 'node:fs';
+import os from 'node:os';
 import path from 'node:path';
 import { DatabaseSync } from 'node:sqlite';
 import type {
@@ -15,9 +16,13 @@ import type {
   TriageResult,
 } from './types.ts';
 
+// On Vercel serverless runtimes the project filesystem is read-only outside /tmp.
+// Note: /tmp SQLite is ephemeral across cold starts — use Postgres (e.g. Neon) for durable cloud persistence.
 const DB_PATH = process.env.DATABASE_PATH
   ? path.resolve(process.env.DATABASE_PATH)
-  : path.resolve(process.cwd(), 'data', 'caremesh.db');
+  : process.env.VERCEL
+    ? path.join(os.tmpdir(), 'caremesh.db')
+    : path.resolve(process.cwd(), 'data', 'caremesh.db');
 
 const SUPPLY_META: Record<
   SupplyKey,

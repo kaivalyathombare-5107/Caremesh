@@ -13,6 +13,7 @@ import {
   useStore,
   type HealthProfile,
 } from '../../../lib/store';
+import { api } from '../../../lib/api';
 
 const DEMO_OTP = '1234';
 
@@ -161,16 +162,24 @@ export default function JoinPatientPage() {
         consent: true,
       };
       try {
-        const serialized = JSON.stringify(normalizedProfile);
-        window.localStorage.setItem('caremesh_profile', serialized);
-        window.localStorage.setItem(getProfileStorageKey(digitsOnly), serialized);
+        window.localStorage.setItem(getProfileStorageKey(digitsOnly), JSON.stringify(normalizedProfile));
       } catch {
         // Ignore storage quota errors
       }
+      void api.saveProfile(digitsOnly, normalizedProfile).catch(() => {
+        // Offline-first fallback
+      });
     }
 
-    // Saves { name, phone, role: "patient", isGuest: false } to store & localStorage ("caremesh_user")
-    // and hydrates the profile written above into shared context.
+    void api.verifyAuth({
+      name: trimmedName,
+      phone: digitsOnly,
+      otp: otp.trim() || DEMO_OTP,
+      role: 'patient',
+    }).catch(() => {
+      // Offline-first fallback
+    });
+
     login(trimmedName, digitsOnly, 'patient');
     navigate('/patient');
   };

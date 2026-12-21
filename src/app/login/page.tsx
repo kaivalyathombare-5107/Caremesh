@@ -2,6 +2,7 @@ import { useState, type FormEvent } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { ArrowLeft, Building2, Network, UserRound } from 'lucide-react';
 import { getRoleHomePath, useStore, type UserRole } from '../../lib/store';
+import { api } from '../../lib/api';
 
 const DEMO_OTP = '1234';
 
@@ -35,7 +36,7 @@ const ROLE_OPTIONS: RoleOption[] = [
 
 export default function LoginPage() {
   const navigate = useNavigate();
-  const { login, continueAsGuest } = useStore();
+  const { setUser, login, continueAsGuest, saveProfile } = useStore();
 
   const [step, setStep] = useState<1 | 2 | 3>(1);
   const [name, setName] = useState('');
@@ -72,9 +73,18 @@ export default function LoginPage() {
     setStep(3);
   };
 
-  const handleSelectRole = (role: UserRole) => {
-    const saved = login(name, phone, role);
-    navigate(getRoleHomePath(saved.role));
+  const handleSelectRole = async (role: UserRole) => {
+    try {
+      const res = await api.verifyAuth({ name: name.trim(), phone, otp: otp.trim() || DEMO_OTP, role });
+      setUser(res.user);
+      if (res.profile) {
+        saveProfile(res.profile);
+      }
+      navigate(getRoleHomePath(res.user.role));
+    } catch {
+      const saved = login(name, phone, role);
+      navigate(getRoleHomePath(saved.role));
+    }
   };
 
   const handleContinueAsGuest = () => {

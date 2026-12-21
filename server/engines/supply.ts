@@ -39,11 +39,24 @@ function findBestDonor(
   let best: { donor: FacilityRecord; surplus: number } | null = null;
   for (const f of facilities) {
     if (f.facilityId === excludeId) continue;
+    // Prefer road-accessible donors so supplies aren't stranded behind blocked roads
+    if (!f.accessible) continue;
     const { stock, threshold } = getStockAndThreshold(f, supplyKey);
     const surplus = stock - threshold;
     if (surplus <= 0) continue;
     if (!best || (surplus >= neededAmount && best.surplus < neededAmount) || surplus > best.surplus) {
       best = { donor: f, surplus };
+    }
+  }
+  // Fallback to inaccessible donors only if no accessible surplus exists
+  if (!best) {
+    for (const f of facilities) {
+      if (f.facilityId === excludeId) continue;
+      const { stock, threshold } = getStockAndThreshold(f, supplyKey);
+      const surplus = stock - threshold;
+      if (surplus > 0 && (!best || surplus > best.surplus)) {
+        best = { donor: f, surplus };
+      }
     }
   }
   return best;
@@ -169,6 +182,9 @@ export function createSupplyRequest(input: {
   const now = new Date().toISOString();
 
   const facilities = listFacilities();
+  if (!facilities.some((f) => f.facilityId === input.facilityId)) {
+    throw new Error(`Facility ${input.facilityId} not found`);
+  }
   const donorMatch = findBestDonor(facilities, input.facilityId, input.supplyKey, quantity);
 
   db.prepare(`
@@ -225,6 +241,9 @@ export function approveSupplyTransfer(input: {
     }
 
     const movedAmount = Math.min(requestedAmount, fromRow.stock);
+    if (movedAmount <= 0) {
+      throw new Error('Source facility has 0 stock available to transfer');
+    }
 
     db.prepare(`UPDATE supplies SET stock = stock - ?, updated_at = ? WHERE facility_id = ? AND key = ?`).run(
       movedAmount,

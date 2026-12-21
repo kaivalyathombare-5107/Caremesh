@@ -44,8 +44,16 @@ const STAGES: PassportStage[] = [
 export function CasePassportSection() {
   const [activeIndex, setActiveIndex] = useState(3);
 
-  const cityHospital = DEMO_SOS_RESPONSE.matches[0];
-  const metroCare = DEMO_SOS_RESPONSE.matches[1];
+  const cityHospital = {
+    ...DEMO_SOS_RESPONSE.matches[0],
+    name: 'St. Martha’s Medical Centre',
+    staffedBeds: 34,
+  };
+  const metroCare = {
+    ...DEMO_SOS_RESPONSE.matches[1],
+    name: 'Victoria Government Hospital',
+    skippedReason: '0 staffed beds',
+  };
 
   return (
     <section

@@ -2,6 +2,7 @@ import { useState, type FormEvent } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { ArrowLeft, CheckCircle2, HeartPulse, Info } from 'lucide-react';
 import { useStore } from '../../../lib/store';
+import { api } from '../../../lib/api';
 
 const DEMO_OTP = '1234';
 
@@ -85,6 +86,15 @@ export default function JoinCoordinatorPage() {
 
     const digitsOnly = phone.replace(/\D/g, '');
     setErrors({});
+    void api.verifyAuth({
+      name: name.trim(),
+      phone: digitsOnly,
+      otp: otp.trim() || DEMO_OTP,
+      role: 'coordinator',
+      region: region.trim(),
+    }).catch(() => {
+      // Offline-first fallback
+    });
     setUser({
       name: name.trim(),
       phone: digitsOnly,

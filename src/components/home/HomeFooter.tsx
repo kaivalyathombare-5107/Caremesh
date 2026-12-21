@@ -77,6 +77,11 @@ export function HomeFooter({ onNavigateSection }: HomeFooterProps) {
                 </Link>
               </li>
               <li>
+                <Link to="/sms" className="transition-colors hover:text-[#252627]">
+                  SMS Simulator
+                </Link>
+              </li>
+              <li>
                 <Link to="/government-integration" className="transition-colors hover:text-[#252627]">
                   Integration specification
                 </Link>

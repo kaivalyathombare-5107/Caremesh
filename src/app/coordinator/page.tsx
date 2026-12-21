@@ -411,6 +411,10 @@ export default function CoordinatorPage({
                       <th className="px-4 py-3">Staffed</th>
                       <th className="px-4 py-3">Oxygen</th>
                       <th className="px-4 py-3">Ventilators</th>
+                      <th className="px-4 py-3">Insulin</th>
+                      <th className="px-4 py-3">Abx</th>
+                      <th className="px-4 py-3">IV/ORS</th>
+                      <th className="px-4 py-3">Access</th>
                       <th className="px-4 py-3">Status</th>
                       <th className="px-4 py-3">Updated</th>
                     </tr>
@@ -422,6 +426,12 @@ export default function CoordinatorPage({
                         <td className="px-4 py-3 tabular-nums font-semibold">{facility.beds.staffed}</td>
                         <td className="px-4 py-3 tabular-nums">{facility.supplies.oxygenCylinders}</td>
                         <td className="px-4 py-3 tabular-nums">{facility.supplies.ventilators}</td>
+                        <td className="px-4 py-3 tabular-nums">{facility.supplies.insulin ?? 0}</td>
+                        <td className="px-4 py-3 tabular-nums">{facility.supplies.antibiotics ?? 0}</td>
+                        <td className="px-4 py-3 tabular-nums">{facility.supplies.ivFluids ?? 0}</td>
+                        <td className="px-4 py-3 text-xs font-semibold">
+                          {facility.accessible === false ? 'Blocked' : 'Open'}
+                        </td>
                         <td className="px-4 py-3">
                           {facility.acceptingPatients ? 'Accepting' : 'Not accepting'}
                         </td>

@@ -21,9 +21,8 @@ const NAV_BY_ROLE: Record<UserRole, NavItem[]> = {
   hospital: [
     { label: 'Incoming SOS', href: '/hospital' },
     { label: 'Capacity', href: '/hospital/capacity' },
-    { label: 'Supply Requests', href: '/hospital/supplies' },
+    { label: 'Callbacks', href: '/hospital/callbacks' },
     { label: 'SMS Sim', href: '/sms' },
-    { label: 'Profile', href: '/hospital/profile' },
   ],
   coordinator: [
     { label: 'Live Map', href: '/coordinator' },

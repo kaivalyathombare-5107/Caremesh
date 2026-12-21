@@ -1,7 +1,8 @@
-import { useMemo, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { AlertCircle, ArrowRight } from 'lucide-react';
-import { MOCK_FACILITIES } from '../../lib/mockFacilities';
+import { MOCK_FACILITIES, type Facility } from '../../lib/mockFacilities';
+import { api } from '../../lib/api';
 import { getRoleHomePath, type User } from '../../lib/store';
 
 interface HeroSectionProps {
@@ -14,17 +15,36 @@ export function HeroSection({
   onContinueAsGuest,
 }: HeroSectionProps) {
   const [heroImgFailed, setHeroImgFailed] = useState(false);
+  const [facilities, setFacilities] = useState<Facility[]>(MOCK_FACILITIES);
+  const [isLive, setIsLive] = useState(false);
+
+  useEffect(() => {
+    let active = true;
+    api
+      .getFacilities()
+      .then((data) => {
+        if (!active || data.length === 0) return;
+        setFacilities(data);
+        setIsLive(true);
+      })
+      .catch(() => {
+        // Fallback silently to preview stats when API is unavailable
+      });
+    return () => {
+      active = false;
+    };
+  }, []);
 
   const stats = useMemo(() => {
-    const totalFacilities = MOCK_FACILITIES.length;
-    const totalStaffedBeds = MOCK_FACILITIES.reduce((sum, f) => sum + f.beds.staffed, 0);
-    const acceptingCount = MOCK_FACILITIES.filter((f) => f.acceptingPatients).length;
+    const totalFacilities = facilities.length;
+    const totalStaffedBeds = facilities.reduce((sum, f) => sum + f.beds.staffed, 0);
+    const acceptingCount = facilities.filter((f) => f.acceptingPatients && f.accessible !== false).length;
     return [
       { value: totalFacilities, label: 'Connected facilities' },
       { value: totalStaffedBeds, label: 'Staffed beds available' },
       { value: acceptingCount, label: 'Accepting emergencies' },
     ];
-  }, []);
+  }, [facilities]);
 
   return (
     <section
@@ -126,7 +146,7 @@ export function HeroSection({
             ))}
           </dl>
           <p className="mt-3 text-[11px] font-medium text-[#6E685C]">
-            Illustrative regional dataset · Bengaluru (preview)
+            {isLive ? 'Live regional counts · Bengaluru' : 'Illustrative regional dataset · Bengaluru (preview)'}
           </p>
         </div>
       </div>

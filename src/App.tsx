@@ -43,6 +43,7 @@ export default function App() {
           <Route path="/hospital" element={<HospitalPage title="Incoming SOS" initialTab="incoming" />} />
           <Route path="/hospital/capacity" element={<HospitalPage title="Capacity" initialTab="capacity" />} />
           <Route path="/hospital/supplies" element={<HospitalPage title="Supply Requests" initialTab="capacity" />} />
+          <Route path="/hospital/callbacks" element={<HospitalPage title="Remote Callbacks" initialTab="callbacks" />} />
           <Route path="/hospital/profile" element={<HospitalPage title="Profile" initialTab="incoming" />} />
 
           <Route path="/coordinator" element={<CoordinatorPage title="Live Map" section="map" />} />
