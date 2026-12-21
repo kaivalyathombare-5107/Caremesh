@@ -16,13 +16,24 @@ import type {
   TriageResult,
 } from './types.ts';
 
-// On Vercel serverless runtimes the project filesystem is read-only outside /tmp.
-// Note: /tmp SQLite is ephemeral across cold starts — use Postgres (e.g. Neon) for durable cloud persistence.
+// Detect serverless read-only environments (Vercel Services, AWS Lambda, etc.) where /var/task is read-only.
+// Note: /tmp SQLite is ephemeral across serverless cold starts — use Postgres (e.g. Neon) for durable cloud persistence.
+const IS_SERVERLESS = Boolean(
+  process.env.VERCEL ||
+    process.env.VERCEL_ENV ||
+    process.env.AWS_LAMBDA_FUNCTION_NAME ||
+    process.env.LAMBDA_TASK_ROOT ||
+    process.cwd().startsWith('/var/task'),
+);
+
+const DEFAULT_LOCAL_DB_PATH = path.resolve(process.cwd(), 'data', 'caremesh.db');
+const TMP_DB_PATH = path.join(os.tmpdir(), 'caremesh.db');
+
 const DB_PATH = process.env.DATABASE_PATH
   ? path.resolve(process.env.DATABASE_PATH)
-  : process.env.VERCEL
-    ? path.join(os.tmpdir(), 'caremesh.db')
-    : path.resolve(process.cwd(), 'data', 'caremesh.db');
+  : IS_SERVERLESS
+    ? TMP_DB_PATH
+    : DEFAULT_LOCAL_DB_PATH;
 
 const SUPPLY_META: Record<
   SupplyKey,
@@ -77,11 +88,26 @@ export const DEFAULT_REF_LNG = 77.6066;
 
 let dbInstance: DatabaseSync | null = null;
 
+function openSqliteWithFallback(preferredPath: string): DatabaseSync {
+  try {
+    fs.mkdirSync(path.dirname(preferredPath), { recursive: true });
+    return new DatabaseSync(preferredPath);
+  } catch (err) {
+    if (preferredPath === TMP_DB_PATH) throw err;
+    console.warn(`Falling back to ${TMP_DB_PATH} because ${preferredPath} is not writable:`, err);
+    fs.mkdirSync(path.dirname(TMP_DB_PATH), { recursive: true });
+    return new DatabaseSync(TMP_DB_PATH);
+  }
+}
+
 export function getDb(): DatabaseSync {
   if (dbInstance) return dbInstance;
-  fs.mkdirSync(path.dirname(DB_PATH), { recursive: true });
-  const db = new DatabaseSync(DB_PATH);
-  db.exec('PRAGMA journal_mode = WAL;');
+  const db = openSqliteWithFallback(DB_PATH);
+  try {
+    db.exec('PRAGMA journal_mode = WAL;');
+  } catch {
+    // Some tmp/overlay filesystems fall back to rollback journal automatically
+  }
   db.exec('PRAGMA foreign_keys = ON;');
   initSchema(db);
   migrateSchema(db);
