@@ -2,6 +2,9 @@
   "name": "caremesh-api",
   "private": true,
   "type": "module",
+  "engines": {
+    "node": "24.x"
+  },
   "dependencies": {
     "@google/genai": "^2.4.0",
     "dotenv": "^17.2.3",

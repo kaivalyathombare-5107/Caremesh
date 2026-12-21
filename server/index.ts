@@ -27,11 +27,21 @@ import type { AmbulanceStatus, CallbackStatus, CaseChannel, HealthProfileInput, 
 const PORT = Number(process.env.PORT || 3001);
 const DEMO_OTP = '1234';
 
-// Boot DB & seed on startup
-getDb();
-
 const app = express();
 app.use(express.json({ limit: '1mb' }));
+
+// Boot DB lazily on first request so cold-start errors return clean JSON instead of crashing module load
+app.use('/api', (_req, res, next) => {
+  try {
+    getDb();
+    next();
+  } catch (err) {
+    console.error('Database initialization failed:', err);
+    res.status(503).json({
+      error: err instanceof Error ? `Database unavailable: ${err.message}` : 'Database unavailable',
+    });
+  }
+});
 
 // Simple CORS support for local or preview clients
 app.use((req, res, next) => {
